@@ -1,8 +1,8 @@
-# Nasa Picture Of the Day SITE: [Visit Here](https://nasapictureotd.netlify.app/)
+# Nasa Picture Of the Day SITE: [Visit Here](https://alamicrodev.github.io/Nasa_PictureOfTheDay-Site/)
 
 <img src="./img/sitegif.gif" width="100%" /> <br>
 
-The simple site allows you to get the Nasa picture/video of the day as well as get the picture/video from any date picked. The site uses Nasa APOD API to achieve that. It also stores your previous searched date data in your browser's local storage. You can check out the site [here](https://nasapictureotd.netlify.app/). Go ahead input your date of birth XD unless your born before June 1995, well then you are older than the API sorry :p
+The simple site allows you to get the Nasa picture/video of the day as well as get the picture/video from any date picked. The site uses Nasa APOD API to achieve that. It also stores your previous searched date data in your browser's local storage. You can check out the site [here](https://alamicrodev.github.io/Nasa_PictureOfTheDay-Site/). Go ahead input your date of birth XD unless your born before June 1995, well then you are older than the API sorry :p
 
 
 ### Purpose:

@@ -1,11 +1,3 @@
-// setting up cleave for special input for date 
-var cleave = new Cleave('#dateInput', {
-    date: true,
-    delimiter: '-',
-    datePattern: ['Y', 'm', 'd']
-});
-
-
 // stores previously searched images
 let prevImages;
 
@@ -32,42 +24,52 @@ let imageDateShower = document.getElementById("imageOTDdate")
 let imageTitleShower = document.getElementById("imageOTDTitle")
 let imageSummaryShower = document.getElementById("imageOTDSummary")
 let videoElement = document.getElementById("videoOTD")
+let videoFile = document.getElementById("videoFile")
+let status = document.getElementById("status")
+dateInput.max = new Date().toLocaleDateString("sv-SE")
+
+// NASA's public APOD feed uses a six digit date code.
+async function fetchApod(date) {
+    let url = "https://science.nasa.gov/wp-json/wp/v2/apod-basic"
+    url += date ? "/" + date.replaceAll("-", "").slice(2) : "?per_page=1"
+
+    let res = await fetch(url)
+    if (!res.ok) {
+        throw new Error("Could not load the picture. Please check the date or try again later.")
+    }
+
+    let data = await res.json()
+    if (Array.isArray(data)) data = data[0]
+    if (!data || !data.date || (date && data.date != date)) {
+        throw new Error("No picture found for that date.")
+    }
+
+    if (data.media_type == "image") {
+        data.url = data.hdurl || data.url
+        data.hdurl = data.url
+    } else {
+        let page = new DOMParser().parseFromString(data.basic_html || "", "text/html")
+        let media = page.querySelector("video source[src], video[src], iframe[src]")
+        if (!media) throw new Error("This video cannot be displayed here.")
+        data.url = media.getAttribute("src")
+    }
+
+    // The feed contains HTML in its explanation.
+    data.explanation = new DOMParser().parseFromString(data.explanation || "", "text/html").body.textContent
+    return data
+}
 
 // get image from api function
 function getImage(date = dateInput.value) {
 
-    // // user's input date
-    // let date = dateInput.value
+    status.textContent = "Loading..."
 
-    console.log(date)
-
-    let urlParams = new URLSearchParams({
-        "date" : date,
-        "api_key": "3DWK6M16nYk9psCed3UPbDgAIuoIFtDKRL1hQwPe"
-    })
-
-    // using fetch api to make api calls
-    fetch("https://api.nasa.gov/planetary/apod?"+urlParams).then((res) => {
-        if (res.ok) {
-            return res.json()
-        }
-        else {
-            // we show a toast using toastify library (imported from online)
-            Toastify({
-                text: "Please recheck your date, It may be wrong!",
-                duration: 3000,
-                style: {
-                    background: "rgba( 250, 0, 0, 0.3 )",
-                    boxShadow: "none"
-                  },
-                gravity: "bottom", // `top` or `bottom`
-                position: "left"
-                }).showToast();
-        }
-    }).then((data) => {
+    fetchApod(date).then((data) => {
         // data recieved can be an image or a video 
         if (data.media_type == "image") {
 
+            videoFile.hidden = true
+            videoFile.pause()
             videoElement.style.visibility = "hidden";
             videoElement.style.display = "none";
             imageElement.style
@@ -101,9 +103,17 @@ function getImage(date = dateInput.value) {
        {
             imageElement.style.visibility = "hidden"
             imageElement.style.display = "none"
-            videoElement.style.visibility = "visible"
-            videoElement.style.display = "block"
-            videoElement.src = data.url
+            if (data.url.toLowerCase().split("?")[0].endsWith(".mp4")) {
+                videoElement.style.display = "none"
+                videoFile.src = data.url
+                videoFile.hidden = false
+            } else {
+                videoFile.hidden = true
+                videoFile.pause()
+                videoElement.style.visibility = "visible"
+                videoElement.style.display = "block"
+                videoElement.src = data.url
+            }
 
             prevImages.unshift({
                 "date": data.date,
@@ -118,6 +128,8 @@ function getImage(date = dateInput.value) {
             
        }
 
+       status.textContent = ""
+
        //pushin info about image to the dom. 
        imageTitleShower.innerText = data.title
        imageSummaryShower.innerText = data.explanation
@@ -131,7 +143,7 @@ function getImage(date = dateInput.value) {
 
     }).catch(
         (err) => {
-            console.log("No internet Connection:",err)
+            status.textContent = err.message || "Could not reach NASA. Please try again."
         }
     )
 }
@@ -144,7 +156,7 @@ let scrollToImageInfo = () => {
 
 // on enter pressed white typing date
 dateInput.onkeyup = (event) => {
-    if (event.keyCode == 13) {
+    if (event.key == "Enter") {
         getImage()
         scrollToImageInfo()
     }
